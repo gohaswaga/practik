@@ -1,0 +1,74 @@
+from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import Mapped
+from sqlalchemy.orm import mapped_column
+from sqlalchemy.orm import Session
+from sqlalchemy import String
+from sqlalchemy import ForeignKey
+from sqlalchemy import create_engine
+import datetime
+
+database_url = f"mssql+pyodbc://uzver:12345678@15-2-441-1-PREP/test2?driver=ODBC+driver+17+for+SQL+Server"
+
+class Base(DeclarativeBase):
+    pass
+
+class GroupsBase(Base):
+    __tablename__ = "GROUPS_"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    groups_name: Mapped[str] = mapped_column(String(15))
+    course: Mapped[int] = mapped_column()
+
+class SubjectBase(Base):
+    __tablename__ = "SUBJECTS_"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    subject_name: Mapped[str] = mapped_column(String(50))
+    subject_time: Mapped[int] = mapped_column()
+
+class StudentsBase(Base):
+    __tablename__ = "STUDENTS_"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    firstname: Mapped[str] = mapped_column(String(15))
+    surname: Mapped[str] = mapped_column(String(15))
+    dadname: Mapped[str] = mapped_column(String(15))
+    birthday: Mapped[datetime.date] = mapped_column()
+    group_id: Mapped[int] = mapped_column(ForeignKey("GROUPS_.id"))
+
+
+class PlanBase(Base):
+    __tablename__ = "PLAN_"
+
+    group_id: Mapped[int] = mapped_column(ForeignKey("GROUPS_.id"), primary_key=True)
+    subject_id: Mapped[int] = mapped_column(ForeignKey("SUBJECTS_.id"), primary_key= True)
+
+engine = create_engine(database_url, echo=True)
+Base.metadata.create_all(engine)
+
+with Session(engine) as session:
+    session.add(GroupsBase(groups_name = "ПО135", course = 1))
+    session.add(GroupsBase(groups_name = "ПО235", course = 2))
+    session.add(GroupsBase(groups_name = "ПО335", course = 3))
+
+    session.add(SubjectBase(subject_name = "Физика", subject_time = 200))
+    session.add(SubjectBase(subject_name = "Математика", subject_time = 120))
+    session.add(SubjectBase(subject_name = "Основы алгоритмизации", subject_time = 70))
+    session.add(SubjectBase(subject_name = "Проектирование БД", subject_time = 130))
+    session.add(SubjectBase(subject_name = "Средства визуального программирования", subject_time = 90))
+    session.add(SubjectBase(subject_name = "Объектно-ориентированное программирование", subject_time = 80))
+
+    session.add(StudentsBase(firstname = "Федоренко", surname = "П.", dadname = "Р.", birthday = "1997-12-25", group_id = 1))
+    session.add(StudentsBase(firstname = "Зингел", surname = "О.", dadname = "", birthday = "1985-12-25", group_id = 1))
+    session.add(StudentsBase(firstname = "Савицкаян", surname = "Н.", dadname = "", birthday = "1987-09-22", group_id = 2))
+    session.add(StudentsBase(firstname = "Ковальчук", surname = "М.", dadname = "Е.", birthday = "1992-06-17", group_id = 2))
+    session.add(StudentsBase(firstname = "Ковриго", surname = "Т.", dadname = "Р.", birthday = "1992-05-13", group_id = 3))
+    session.add(StudentsBase(firstname = "Шарапо", surname = "Н.", dadname = "", birthday = "1992-08-14", group_id = 3))
+
+    session.add(PlanBase(group_id = 1, subject_id = 1))
+    session.add(PlanBase(group_id = 1, subject_id = 2))
+    session.add(PlanBase(group_id = 2, subject_id = 3))
+    session.add(PlanBase(group_id = 2, subject_id = 4))
+    session.add(PlanBase(group_id = 3, subject_id = 5))
+    session.add(PlanBase(group_id = 3, subject_id = 6))
+    session.commit()
